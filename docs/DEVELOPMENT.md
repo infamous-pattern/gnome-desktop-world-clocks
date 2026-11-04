@@ -38,7 +38,7 @@ Use Node.js 22.13+ for ESLint 10; the lockfile pins dependencies. `npm test` use
 
 The owner's ongoing physical-desktop checks and the aligned-column correction are tracked in [DESKTOP-ACCEPTANCE.md](DESKTOP-ACCEPTANCE.md).
 
-Full GNOME 49 and 51 runtime validation is **pending**; the follow-up core container results below cover a subset. Run the same tests on those releases before upgrading their status to verified; test a final GNOME 51 build when available. Declaring versions in metadata is not proof of compatibility.
+The GNOME 49 core run still needs image and physical-session coverage. The full automated suite has passed on stable GNOME 51.1; see the validation record below for its scope.
 
 On physical desktops, verify suspend/resume, lock/unlock, full-screen applications, monitor hotplug, multiple-monitor selection, fractional/HiDPI scaling, desktop-icon extensions, wallpaper changes, and image selection through the file portal. Confirm the operating system's actual time status independently. The isolated tests cover Overview and timer ownership, but do not establish these hardware/session behaviors or real NTP accuracy.
 
@@ -62,7 +62,7 @@ The full container runs exposed an environment restriction: GdkPixbuf's Glycin e
 
 The test harness now ends the process group it created before deleting temporary files, because container-activated metadata services could briefly outlive Shell. This does not affect the user's desktop or the extension runtime.
 
-`scripts/Containerfile` provides the Fedora test environment. Build it with `FEDORA=43` or `FEDORA=rawhide`. Use a **temporary source copy**, never mount the active desktop or home directory. Example (replace the temporary path with your own copy):
+`scripts/Containerfile` provides the Fedora test environment. Use `FEDORA=43` for GNOME 49 or `FEDORA=45` for stable GNOME 51. Use a **temporary source copy**, never mount the active desktop or home directory. Example (replace the temporary path with your own copy):
 
 ```sh
 podman build --build-arg FEDORA=43 -t localhost/world-clocks-gnome-test:49 -f scripts/Containerfile .
@@ -109,3 +109,19 @@ The experimental Shexli report on Version 1 produced three errors and one warnin
 Shexli 0.2.1 still emits EGO-M-004 for the valid `51` target because its rule implementation treats every major version above 50 as future. GNOME’s current metadata documentation requires major-only version strings for GNOME 40 and later, and the live extensions catalog already publishes active Shell 51 versions. The archive therefore retains `49`, `50`, and `51` for reviewer attention instead of changing correct metadata to satisfy an outdated bound.
 
 The revised build passes strict schema compilation, ESLint, 25 model checks, 39 adversarial checks, the complete isolated GNOME 50.4 suite, and the core suites on GNOME 49.9 and 51.beta. The 13-file archive has no duplicate or unsafe paths, every member byte-matches the reviewed source, and the dependency audit reports zero known vulnerabilities. The direct-extraction test now mirrors GNOME 45+ installation by compiling the shipped XML inside its disposable extension directory.
+
+## Stable GNOME 51 validation (2026-11-04)
+
+Tested the runtime from commit `78dec07`. All ten JavaScript modules, the settings schema and the license matched the [active version 2 download](https://extensions.gnome.org/extension/10916/desktop-world-clocks/) byte for byte. Only metadata differed (description and catalog-generated fields); both declare Shell 49, 50 and 51. The [51 porting guide](https://gjs.guide/extensions/upgrading/gnome-shell-51.html) requires synchronous disable and removes the old St widget orientation property. The extension already uses synchronous cleanup and explicit Clutter orientation. The Shell tests exercised the private desktop background group on 51.1.
+
+- **Fedora 45 VM:** Shell and Mutter 51.1, GJS 1.90.1. The full headless Wayland suite passed: five layouts, right-edge alignment, four groups and 40 clocks, shared scheduling, Overview, five disable/enable cycles, native preferences, managed image import/replacement, seven image rejection/cancellation checks, and screenshots. No extension JavaScript errors appeared. The VM ran on a disposable disk overlay with the normal image decoder sandbox enabled.
+- **Fedora 45 container:** 25 model and 39 adversarial checks passed, as did the Shell/preferences core suite. The full container attempt stopped at screenshot capture; the full-suite result above comes from the VM.
+- **Regression and packaging:** the full suite also passed on Shell 50.6. Strict schema compilation, submission packaging (13 runtime files), and lint passed. A clean npm install and audit reported zero known vulnerabilities after refreshing lint-only dependencies. The minimatch override selects the patched major until ESLint and its config-array dependency accept it directly; revisit the override when upgrading ESLint. No npm packages ship with the extension.
+
+To reproduce the VM run, use a disposable Fedora 45 workstation with the test prerequisites above. From the repository, run:
+
+```sh
+dbus-run-session -- sh -c 'export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" GTK_A11Y=none GDK_DEBUG=no-portals GDK_BACKEND=wayland XDG_SESSION_TYPE=wayland; unset XDG_SESSION_ID XDG_SESSION_CLASS; python3 scripts/test-shell.py'
+```
+
+This isolates the test compositor from the login session. It exercises the image pipeline but not an interactive file portal, real sleep/lock events, physical display changes, fractional scaling, or NTP accuracy. Those remain manual checks on 51.

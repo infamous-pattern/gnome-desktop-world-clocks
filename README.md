@@ -29,10 +29,10 @@ Privacy and efficiency are part of the design. One shared timer updates only whe
 | GNOME Shell | Compatibility status |
 | --- | --- |
 | 49 | Core suite passed on **49.9** in an isolated Fedora 43 container; image and physical-session checks pending |
-| 50 | Tested on Fedora 44 with GNOME Shell **50.4**, in an isolated Wayland session |
-| 51 | Core suite passed on **51.beta** in an isolated Fedora development container; image, physical-session, and final-release checks pending |
+| 50 | Full automated suite passed on Fedora 44 with GNOME Shell **50.4 and 50.6** |
+| 51 | Full automated suite passed on stable **51.1** in a Fedora 45 VM, including native preferences, image backgrounds, and screenshots |
 
-The core suite exercises real Shell and native preferences, including layouts, timers, colors, clock editing, and cleanup. Container image tests are excluded because the nested image-decoder sandbox cannot run under this host’s container restrictions. Full compatibility is not yet verified on GNOME 49 and 51. See [validation and remaining checks](docs/DEVELOPMENT.md).
+The core suite exercises real Shell and native preferences, including layouts, timers, colors, clock editing, and cleanup. On GNOME 49, the container run excluded images and screenshots. On GNOME 51, the VM run included both. Physical suspend/resume, lock/unlock, display scaling, and monitor hotplug have not been verified on 51. See [validation and remaining checks](docs/DEVELOPMENT.md).
 
 ## Features
 
