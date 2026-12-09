@@ -10,11 +10,11 @@ Desktop World Clocks is for people who coordinate with teams, customers, friends
 
 Create one compact group or arrange up to four independent groups across desktop corners and monitors. Each group can contain ten clocks, for a total of 40, with its own time zones, labels, layout, typography, colors, opacity, time format, and background.
 
-**[Install Desktop World Clocks from the GNOME Extensions website](https://extensions.gnome.org/extension/10916/desktop-world-clocks/).** The approved release supports GNOME Shell 49, 50, and 51.
+**[Install Desktop World Clocks from the GNOME Extensions website](https://extensions.gnome.org/extension/10916/desktop-world-clocks/).** The published release supports GNOME Shell 49, 50, and 51. The screenshots and test results below show the upcoming update.
 
-[![Desktop World Clocks demonstration](marketing/assets/desktop-world-clocks-demo.webp)](marketing/assets/desktop-world-clocks-demo.mp4)
+![Four world clocks with right-aligned times beside GNOME Text Editor](marketing/assets/ego-listing-screenshot.png)
 
-*Watch the [MP4 demonstration](marketing/assets/desktop-world-clocks-demo.mp4) or view the [full desktop screenshot](docs/desktop-four-groups.png).*
+[Watch the demonstration](marketing/assets/desktop-world-clocks-demo.mp4) · [View the animated preview](marketing/assets/desktop-world-clocks-demo.webp)
 
 ## Design philosophy
 
@@ -24,30 +24,47 @@ The extension follows the desktop instead of working around it. Time zones come 
 
 Privacy and efficiency are part of the design. One shared timer updates only when needed and pauses during Overview, suspend, and full-screen use. The extension makes no network requests, collects no telemetry, performs no separate time synchronization, and starts no helper process or permanent background service. Settings and managed background images stay in the user’s account.
 
-## Compatibility
+## Compatibility and tested platforms
 
-| GNOME Shell | Compatibility status |
-| --- | --- |
-| 49 | Core suite passed on **49.9** in an isolated Fedora 43 container; image and physical-session checks pending |
-| 50 | Full automated suite passed on Fedora 44 with GNOME Shell **50.4 and 50.6** |
-| 51 | Full automated suite passed on stable **51.1** in a Fedora 45 VM, including native preferences, image backgrounds, and screenshots |
+Desktop World Clocks supports **GNOME Shell 49, 50, and 51**. The upcoming update passed on the following platforms on December 9, 2026.
 
-The core suite exercises real Shell and native preferences, including layouts, timers, colors, clock editing, and cleanup. On GNOME 49, the container run excluded images and screenshots. On GNOME 51, the VM run included both. Physical suspend/resume, lock/unlock, display scaling, and monitor hotplug have not been verified on 51. See [validation and remaining checks](docs/DEVELOPMENT.md).
+| Platform | GNOME Shell | Coverage |
+| --- | --- | --- |
+| Fedora 43 | 49.9 | Core suite in a local container |
+| Ubuntu 26.04.1 LTS | 50.1 | Full suite in two desktop VMs, including a fresh-install fixture |
+| Fedora 44 Workstation | 50.6 | Full suite in two desktop VMs, including a fresh-install fixture |
+| Fedora 45 Workstation | 51.1 | Full suite in a desktop VM |
+| openSUSE Tumbleweed | 51.1 | Full suite in a desktop VM |
+
+The full suite covers ZIP installation, activation, Preferences, all three appearance presets, right-aligned times, four independent groups with up to 40 clocks, saved settings, font fallback, image backgrounds, and repeated enable/disable. The GNOME 49 core run covered clock rendering and Preferences. Image handling and screenshot capture were exercised on GNOME 50 and 51.
+
+The two Debian 13 test VMs run GNOME Shell 48.7, which falls outside the supported range. See [development notes](docs/DEVELOPMENT.md) for earlier validation and physical desktop coverage.
 
 ## Features
 
 - Show one to four independent clock groups, each with its own clocks, corner, monitor, fonts, colors, opacity, layout, background, and time format.
-
 - Choose from the installed IANA time-zone database, including aliases and UTC. Duplicate zones with different labels are supported.
 - Add, remove, and reorder up to ten clocks per group. A blank description uses the selected location name, such as `America/New_York` → `New York`.
-- Pick any font family available to GNOME using its native font chooser. Set font size, text opacity, global color, and individual clock color overrides.
+- Pick any font family available to GNOME using its native font chooser. If a saved font is unavailable, the chooser shows the installed fallback and keeps your saved choice. Set font size, text opacity, global color, and individual clock color overrides.
 - Hide the time-zone abbreviation per clock, or hide all abbreviations with the global switch. Abbreviations follow daylight-saving rules; numeric zone names display as UTC offsets.
 - Five layouts: inline, aligned time column, large time with label above, two-column grid, and a wrapping horizontal strip.
+- Apply **Minimal**, **Aligned**, or **High contrast** from [Appearance](docs/appearance-presets.png). Each preset changes the selected group's style and keeps its clocks, font family, and per-clock colors.
 - Four corner positions, monitor selection, edge margin, 12/24-hour time, optional seconds, optional date difference, and text shadow.
 - Transparent, solid-color, or local-image backgrounds for the clock group. Text opacity is independent of the background. Images use centered cover cropping.
 - An [About tab](docs/about.png) shows the license, build information, GNOME targets, GitHub repository, issue tracker, and time/privacy details.
 
 Each clock group shrinks to fit when the selected font, labels, and clock count exceed the available desktop space. Grid and strip layouts adapt to monitor width. Monitor `−1` follows the primary monitor; nonnegative values select a monitor by its current index. A disconnected selection falls back to the primary monitor.
+
+## Preferences
+
+In the upcoming update, Preferences opens on **Clocks**. Use **Add clock** to pick a time zone or switch to **Appearance** to preview and apply a preset to the selected group.
+
+<p>
+  <img src="docs/preferences.png" alt="Preferences on Fedora 45 opens to Clocks, with the Add clock button and time zone list" width="340">
+  <img src="docs/appearance-presets-ubuntu.png" alt="Appearance on Ubuntu shows the three preset previews and Noto Sans as the installed fallback" width="340">
+</p>
+
+[Clocks on Fedora 45](docs/preferences.png) · [Appearance on Ubuntu](docs/appearance-presets-ubuntu.png) · [Appearance on Fedora 45](docs/appearance-presets.png)
 
 ## Clocks in every corner
 
@@ -69,11 +86,9 @@ The native preferences process loads fonts and the time-zone list only when need
 
 These resource controls and the measured observations recorded in the [development notes](docs/DEVELOPMENT.md) are not CPU or memory guarantees. Leave seconds off and use a transparent background for the lowest update and image-memory cost.
 
-![Native preferences](docs/preferences.png)
-
 ## Installation
 
-Install the approved release from the **[GNOME Extensions website](https://extensions.gnome.org/extension/10916/desktop-world-clocks/)**, then open the extension preferences in the GNOME Extensions app to add clocks and choose their appearance.
+Install Desktop World Clocks from the **[GNOME Extensions website](https://extensions.gnome.org/extension/10916/desktop-world-clocks/)**, then open its preferences in the GNOME Extensions app. If GNOME’s global extensions switch is off, turn it on before enabling Desktop World Clocks.
 
 Desktop World Clocks requires GNOME Shell 49–51. Normal GNOME installations provide the required runtime libraries and time-zone data.
 

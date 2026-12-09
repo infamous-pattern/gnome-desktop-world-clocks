@@ -13,6 +13,7 @@ import {groupSettings, MAX_GROUPS} from '../shared/groups.js';
 import {loadZones} from './zones.js';
 import {loadImage} from './images.js';
 import {aboutPage} from './about.js';
+import {HIGH_CONTRAST_BACKGROUND, presetButton, PRESETS, presetStyles} from './presets.js';
 
 function action(title, widget, subtitle = '') {
     const row = new Adw.ActionRow({title, subtitle, use_markup: false});
@@ -51,6 +52,7 @@ export class Preferences {
         this._settings = settings;
         this._groupIndex = -1;
         this._bindings = [];
+        this._settingSignals = [];
         this._groupCancellable = new Gio.Cancellable();
         this._cancellable = new Gio.Cancellable();
         this._imageCancellable = null;
@@ -60,11 +62,14 @@ export class Preferences {
     }
 
     build() {
+        this._presetStyles = presetStyles();
+        Gtk.StyleContext.add_provider_for_display(this._window.get_display(), this._presetStyles, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
         this._groupsPage();
         this._selectGroup(0);
         this._timePage();
         this._about = aboutPage(this._metadata);
         this._window.add(this._about);
+        this._window.visible_page = this._clockPage;
         this._groupCountId = this._rootSettings.connect('changed::group-count', () => this._refreshGroupSelector());
         loadZones(this._cancellable).then(zones => {
             if (this._cancellable.is_cancelled())
@@ -85,6 +90,8 @@ export class Preferences {
         this._imageCancellable?.cancel();
         this._groupCancellable.cancel();
         this._unbindGroup();
+        Gtk.StyleContext.remove_provider_for_display(this._window.get_display(), this._presetStyles);
+        this._presetStyles = null;
         if (this._groupCountId) {
             this._rootSettings.disconnect(this._groupCountId);
             this._groupCountId = 0;
@@ -142,6 +149,9 @@ export class Preferences {
         for (const [widget, property] of this._bindings)
             Gio.Settings.unbind(widget, property);
         this._bindings = [];
+        for (const id of this._settingSignals)
+            this._settings.disconnect(id);
+        this._settingSignals = [];
     }
 
     _selectGroup(index) {
@@ -196,7 +206,8 @@ export class Preferences {
         this._clockPage = page;
         this._clockGroup = new Adw.PreferencesGroup({title: _('Clocks · Group %s').replace('%s', `${this._groupIndex + 1}`),
             description: this._zones.length ? _('Choose any system time zone or alias. Up to ten clocks per group.') : _('Loading system time zones…')});
-        this._add = button('list-add-symbolic', _('Add clock'), () => this._edit(-1));
+        this._add = new Gtk.Button({label: _('Add clock'), valign: Gtk.Align.CENTER, css_classes: ['suggested-action']});
+        this._add.connect('clicked', () => this._edit(-1));
         this._clockGroup.header_suffix = this._add;
         page.add(this._clockGroup);
     }
@@ -315,8 +326,13 @@ export class Preferences {
 
     _combo(group, key, title, values, labels) {
         const settings = this._settings;
-        const row = new Adw.ComboRow({title, model: Gtk.StringList.new(labels), selected: Math.max(0, values.indexOf(this._settings.get_string(key)))});
-        row.connect('notify::selected', () => settings.set_string(key, values[row.selected]));
+        const selection = () => Math.max(0, values.indexOf(settings.get_string(key)));
+        const row = new Adw.ComboRow({title, model: Gtk.StringList.new(labels), selected: selection()});
+        row.connect('notify::selected', () => {
+            if (row.selected !== selection())
+                settings.set_string(key, values[row.selected]);
+        });
+        this._settingSignals.push(settings.connect(`changed::${key}`, () => { row.selected = selection(); }));
         group.add(row);
         return row;
     }
@@ -324,7 +340,12 @@ export class Preferences {
     _color(group, key, title) {
         const settings = this._settings;
         const chooser = colorButton(this._settings.get_string(key));
-        chooser.connect('notify::rgba', () => settings.set_string(key, hex(chooser.rgba)));
+        chooser.connect('notify::rgba', () => {
+            const value = hex(chooser.rgba);
+            if (value !== validColor(settings.get_string(key), '#ffffff'))
+                settings.set_string(key, value);
+        });
+        this._settingSignals.push(settings.connect(`changed::${key}`, () => { chooser.rgba = rgba(settings.get_string(key)); }));
         const row = action(title, chooser);
         group.add(row);
         return row;
@@ -333,12 +354,31 @@ export class Preferences {
     _appearancePage() {
         const page = this._page(_('Appearance'), 'preferences-desktop-appearance-symbolic');
         this._appearance = page;
+        const presets = new Adw.PreferencesGroup({title: _('Appearance presets'),
+            description: _('Apply a style to this group. Your clocks, font family, and individual clock colors are kept.')});
+        const cards = new Gtk.Box({spacing: 8, homogeneous: true});
+        for (const preset of PRESETS)
+            cards.append(presetButton(preset, () => this._applyPreset(preset)));
+        presets.add(cards);
+        page.add(presets);
+
         const text = new Adw.PreferencesGroup({title: _('Text · Group %s').replace('%s', `${this._groupIndex + 1}`),
             description: _('Settings apply immediately. Individual clock colors override the global color.')});
         page.add(text);
-        const font = new Gtk.FontDialogButton({dialog: new Gtk.FontDialog(), level: Gtk.FontLevel.FAMILY, font_desc: Pango.FontDescription.from_string(this._settings.get_string('font-family'))});
         const settings = this._settings;
-        font.connect('notify::font-desc', () => settings.set_string('font-family', font.font_desc.get_family()));
+        const savedFamily = settings.get_string('font-family');
+        const font = new Gtk.FontDialogButton({dialog: new Gtk.FontDialog(), level: Gtk.FontLevel.FAMILY});
+        const description = new Pango.FontDescription();
+        description.set_family(savedFamily);
+        const context = font.get_pango_context();
+        const installed = context.list_families().some(family => family.get_name().toLowerCase() === savedFamily.toLowerCase());
+        // The saved family can be absent on this system. Show the matching font without changing the setting.
+        font.font_desc = installed ? description : context.load_font(description)?.describe() ?? context.get_font_description();
+        font.connect('notify::font-desc', () => {
+            const selectedFamily = font.font_desc?.get_family();
+            if (selectedFamily)
+                settings.set_string('font-family', selectedFamily);
+        });
         text.add(action(_('Installed font'), font, _('Choose from all fonts available to GNOME.')));
         this._number(text, 'font-size', _('Font size'), 14, 48, _('Logical pixels'));
         this._number(text, 'text-opacity', _('Text opacity'), 0, 100, _('Percent; does not fade the background'));
@@ -373,6 +413,29 @@ export class Preferences {
         this._switch(format, 'use-12-hour', _('Use 12-hour time'));
         this._switch(format, 'show-seconds', _('Show seconds'), _('Updates once per second instead of once per minute.'));
         this._switch(format, 'show-day-difference', _('Show date difference'), _('Relative to the computer’s local date'));
+    }
+
+    _applyPreset(preset) {
+        // Delay mode is permanent on a Gio.Settings instance, so use a separate one for this batch.
+        const batch = new Gio.Settings({settings_schema: this._rootSettings.settings_schema, path: this._rootSettings.path});
+        const settings = groupSettings(batch, this._groupIndex);
+        const highContrast = preset.background === 'solid';
+        batch.delay();
+        const saved = settings.set_string('layout', preset.layout) &&
+            settings.set_int('font-size', preset.size) &&
+            settings.set_int('text-opacity', 100) &&
+            settings.set_string('font-color', '#ffffff') &&
+            settings.set_string('background-mode', preset.background) &&
+            (!highContrast || settings.set_string('background-color', HIGH_CONTRAST_BACKGROUND)) &&
+            settings.set_boolean('text-shadow', !highContrast);
+        if (!saved) {
+            batch.revert();
+            this._toast(_('Some appearance settings are locked. The preset was not applied.'));
+            return;
+        }
+        this._imageCancellable?.cancel();
+        batch.apply();
+        this._toast(_('%s applied').replace('%s', preset.title()));
     }
 
     _imageSubtitle() {
