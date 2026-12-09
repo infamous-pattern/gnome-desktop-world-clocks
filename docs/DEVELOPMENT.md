@@ -30,6 +30,8 @@ The test session emits some host portal/service warnings because it has no PipeW
 
 ## Running tests
 
+The [Security and validation workflow](../.github/workflows/security.yml) runs on pull requests and on pushes to `main` and `preview/*` branches. It audits the npm lockfile, scans Git history for secrets with redacted output, runs lint and the GJS model and input checks, and builds and verifies the GNOME submission ZIP. Use the results for the exact candidate commit alongside the [GNOME desktop validation](../README.md#compatibility-and-tested-platforms) before submission.
+
 Use Node.js 22.13+ for ESLint 10; the lockfile pins dependencies. `npm test` uses the actual GJS/GLib runtime and a memory-backed settings object. It does not depend on Node for clock calculations.
 
 `python3 scripts/test-shell.py` requires a Linux GNOME installation with `gnome-shell`, `gjs`, `dbus-run-session`, and software-rendering support. It uses the compositor's built-in automation-script interface. The preferences harness registers the installed Shell resources and includes the standard Fedora/Debian Shell typelib locations. Other distributions may need a `GI_TYPELIB_PATH` adjustment. Results and screenshots are written to ignored `test-results/`; the temporary installed extension/settings/data are removed after the run.
