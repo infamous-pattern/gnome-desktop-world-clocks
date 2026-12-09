@@ -42,6 +42,19 @@ function descendants(widget) {
     return result;
 }
 
+async function capture(window, name) {
+    const paintable = new Gtk.WidgetPaintable({widget: window});
+    window.queue_draw();
+    await pause(250);
+    const snapshot = new Gtk.Snapshot();
+    paintable.snapshot(snapshot, window.get_width(), window.get_height());
+    const node = snapshot.to_node();
+    assert(node, `Rendered preferences frame available for ${name}`);
+    const texture = window.get_renderer().render_texture(node, null);
+    const resultDir = GLib.build_filenamev([GLib.getenv('WORLD_CLOCK_TEST_ROOT'), 'test-results']);
+    assert(texture.save_to_png(`${resultDir}/${name}.png`), `Saved ${name} screenshot`);
+}
+
 const coreOnly = GLib.getenv('WORLD_CLOCK_CORE_ONLY') === '1';
 let failed = false;
 const app = new Adw.Application({application_id: 'io.github.infamous_pattern.WorldClocksTest'});
@@ -60,6 +73,14 @@ app.connect('activate', () => {
         window.present();
         await pause(500);
         assert(preferences._zones.includes('Asia/Kolkata'), 'Native zone database loaded');
+        assert(window.visible_page === preferences._clockPage && preferences._add.label === 'Add clock', 'Preferences open on Clocks with a labeled Add clock button');
+        if (!coreOnly)
+            await capture(window, 'preferences');
+        window.visible_page = preferences._appearance;
+        await pause(250);
+        if (!coreOnly)
+            await capture(window, 'appearance-presets');
+        window.visible_page = preferences._clockPage;
         const widgets = descendants(window);
         assert(widgets.some(widget => widget instanceof Gtk.FontDialogButton), 'Native GNOME font chooser exists');
         assert(widgets.some(widget => widget instanceof Gtk.ColorDialogButton), 'Native color chooser exists');
@@ -121,24 +142,47 @@ app.connect('activate', () => {
             assert(firstImage !== settings.get_string('background-image'), 'Image replacement gets a fresh texture URI');
             assert(!GLib.file_test(firstImage, GLib.FileTest.EXISTS), 'Previous managed image cleaned up');
             settings.set_string('background-mode', 'image');
-            const paintable = new Gtk.WidgetPaintable({widget: window});
-            const snapshot = new Gtk.Snapshot();
-            paintable.snapshot(snapshot, window.get_width(), window.get_height());
-            const node = snapshot.to_node();
-            const texture = window.get_renderer().render_texture(node, null);
-            GLib.mkdir_with_parents(resultDir, 0o700);
-            texture.save_to_png(`${resultDir}/preferences.png`);
         }
         const original = settings.get_string('clocks');
         const originalSize = settings.get_int('font-size');
         preferences._groupCountRow.value = 4;
         await pause(100);
         assert(settings.get_int('group-count') === 4, 'Group count control enables four groups');
+        const missingFamily = 'World Clocks unavailable test font';
+        preferences._allSettings[3].set_string('font-family', missingFamily);
         preferences._groupSelector.selected = 3;
         await pause(150);
         const fourth = preferences._settings;
         assert(fourth.get_string('position') === 'bottom-right', 'Fourth group starts in bottom-right corner');
         assert(preferences._clockRows.length === 1, 'New groups start with a single UTC clock');
+        const font = descendants(preferences._appearance).find(widget => widget instanceof Gtk.FontDialogButton);
+        const displayedFamily = font.font_desc.get_family();
+        assert(font.get_pango_context().list_families().some(family => family.get_name() === displayedFamily),
+            'Missing saved font displays an installed fallback');
+        assert(fourth.get_string('font-family') === missingFamily, 'Displaying a fallback preserves the saved font');
+        fourth.set_string('clocks', '[{"zone":"UTC","label":"Team","color":"#80ff80","showAbbr":false}]');
+        fourth.set_string('font-family', 'Monospace');
+        fourth.set_boolean('use-12-hour', true);
+        const fourthClocks = fourth.get_string('clocks');
+        const findRow = title => descendants(preferences._appearance).find(widget => widget instanceof Adw.ActionRow && widget.title === title);
+        const presetCases = [
+            ['High contrast', 'aligned', 'solid', 30, 1, 1],
+            ['Minimal', 'classic', 'transparent', 22, 0, 0],
+            ['Aligned', 'aligned', 'transparent', 26, 1, 0],
+        ];
+        for (const [title, layout, background, size, layoutIndex, backgroundIndex] of presetCases) {
+            const preset = descendants(preferences._appearance).find(widget => widget instanceof Gtk.Button && widget.tooltip_text === `Apply ${title}`);
+            assert(preset, `${title} preset button exists`);
+            preset.emit('clicked');
+            await pause(150);
+            assert(fourth.get_string('layout') === layout && fourth.get_string('background-mode') === background, `${title} applies the group layout and background`);
+            assert(fourth.get_int('font-size') === size && findRow('Font size').value === size, `${title} updates the font size and control`);
+            assert(findRow('Layout').selected === layoutIndex && findRow('Background').selected === backgroundIndex, `${title} updates layout and background controls`);
+            assert(fourth.get_string('clocks') === fourthClocks && fourth.get_boolean('use-12-hour'), `${title} preserves clocks, custom color and time format`);
+            assert(fourth.get_string('font-family') === 'Monospace' && fourth.get_string('position') === 'bottom-right', `${title} preserves the font family and corner`);
+            assert(settings.get_int('font-size') === originalSize && settings.get_string('clocks') === original, `${title} affects only the selected group`);
+        }
+        print('PASS: Clocks opens first and all three presets update only the selected group’s appearance');
         const sizeControl = descendants(window).find(widget => widget instanceof Adw.SpinRow && widget.title === 'Font size');
         sizeControl.value = 37;
         assert(fourth.get_int('font-size') === 37 && settings.get_int('font-size') === originalSize, 'Appearance edits affect selected group only');
@@ -172,20 +216,15 @@ app.connect('activate', () => {
             assert(fourth.get_string('background-image') !== originalImage, 'Groups have independent managed image copies');
             assert(GLib.file_test(originalImage, GLib.FileTest.IS_REGULAR), 'Replacing another group image preserves Group 1 image');
         }
-        for (const key of ['font-size', 'clocks', 'background-image'])
+        for (const key of ['font-family', 'font-size', 'clocks', 'background-image'])
             fourth.reset(key);
         preferences._groupCountRow.value = 1;
         print(coreOnly ? 'PASS: group selector, independent clock/appearance edits, and preserved hidden settings'
             : 'PASS: group selector, independent clock/appearance/image edits, cancellation, and preserved hidden settings');
         window.visible_page = preferences._about;
         await pause(200);
-        if (!coreOnly) {
-            const paintable = new Gtk.WidgetPaintable({widget: window});
-            const snapshot = new Gtk.Snapshot();
-            paintable.snapshot(snapshot, window.get_width(), window.get_height());
-            const texture = window.get_renderer().render_texture(snapshot.to_node(), null);
-            texture.save_to_png(`${GLib.getenv('WORLD_CLOCK_TEST_ROOT')}/test-results/about.png`);
-        }
+        if (!coreOnly)
+            await capture(window, 'about');
         preferences.close();
         window.close();
         print(coreOnly ? 'PASS: native preferences and zone/font controls (partial: images/screenshots excluded)'
