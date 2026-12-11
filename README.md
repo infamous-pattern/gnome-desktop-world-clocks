@@ -10,7 +10,7 @@ Desktop World Clocks is for people who coordinate with teams, customers, friends
 
 Create one compact group or arrange up to four independent groups across desktop corners and monitors. Each group can contain ten clocks, for a total of 40, with its own time zones, labels, layout, typography, colors, opacity, time format, and background.
 
-**[Install Desktop World Clocks from the GNOME Extensions website](https://extensions.gnome.org/extension/10916/desktop-world-clocks/).** The published release supports GNOME Shell 49, 50, and 51. The screenshots and test results below show the upcoming update.
+**Desktop World Clocks v3 is live** for GNOME Shell 49, 50, and 51. [Install it from GNOME Extensions](https://extensions.gnome.org/extension/10916/desktop-world-clocks/).
 
 ![Four world clocks with right-aligned times beside GNOME Text Editor](marketing/assets/ego-listing-screenshot.png)
 
@@ -26,7 +26,7 @@ Privacy and efficiency are part of the design. One shared timer updates only whe
 
 ## Compatibility and tested platforms
 
-Desktop World Clocks supports **GNOME Shell 49, 50, and 51**. The upcoming update passed on the following platforms on December 9, 2026.
+Version 3 was tested on the following platforms on December 9, 2026.
 
 | Platform | GNOME Shell | Coverage |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Each clock group shrinks to fit when the selected font, labels, and clock count 
 
 ## Preferences
 
-In the upcoming update, Preferences opens on **Clocks**. Use **Add clock** to pick a time zone or switch to **Appearance** to preview and apply a preset to the selected group.
+Preferences opens on **Clocks**. Use **Add clock** to pick a time zone or switch to **Appearance** to preview and apply a preset to the selected group.
 
 <p>
   <img src="docs/preferences.png" alt="Preferences on Fedora 45 opens to Clocks, with the Add clock button and time zone list" width="340">
@@ -134,7 +134,7 @@ npm run pack
 
 The Shell test creates a disposable software-rendered Wayland session with separate settings and data directories; it does not install into or alter the active desktop. See [development notes](docs/DEVELOPMENT.md) for test requirements and scope.
 
-The implementation follows the [GNOME Extension Developer Guide](https://gjs.guide/extensions/), including synchronous lifecycle cleanup, separate Shell and GTK processes, modern ES modules, GSettings, cancellable preferences I/O, and a runtime-only distribution. The maintainer reviewed the runtime source, confirmed that they understand it, and accepted responsibility for maintaining it. Version 2 was approved by the GNOME Extensions review team on September 20, 2026, and is available from the [official extension listing](https://extensions.gnome.org/extension/10916/desktop-world-clocks/).
+The implementation follows the [GNOME Extension Developer Guide](https://gjs.guide/extensions/), including synchronous lifecycle cleanup, separate Shell and GTK processes, modern ES modules, GSettings, cancellable preferences I/O, and a runtime-only distribution. The maintainer reviewed the runtime source, confirmed that they understand it, and accepted responsibility for maintaining it. The GNOME Extensions team approved the current release. [Version 3 review](https://extensions.gnome.org/review/79701)
 
 The approved browser concept remains in [design/preview.html](design/preview.html); its time-source controls are historical mockups. The actual extension uses the existing system service as selected during implementation. See [design decisions](design/DESIGN.md).
 
