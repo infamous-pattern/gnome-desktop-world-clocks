@@ -10,7 +10,7 @@ Desktop World Clocks is for people who coordinate with teams, customers, friends
 
 Create one compact group or arrange up to four independent groups across desktop corners and monitors. Each group can contain ten clocks, for a total of 40, with its own time zones, labels, layout, typography, colors, opacity, time format, and background.
 
-**Desktop World Clocks v3 is live** for GNOME Shell 49, 50, and 51. [Install it from GNOME Extensions](https://extensions.gnome.org/extension/10916/desktop-world-clocks/).
+**Desktop World Clocks v3 is live** for GNOME Shell 49, 50, and 51. [Install it from GNOME Extensions](https://extensions.gnome.org/extension/10916/desktop-world-clocks/). For GNOME Shell 48, use the [source installation steps](#manual-installation-from-source).
 
 ![Four world clocks with right-aligned times beside GNOME Text Editor](marketing/assets/ego-listing-screenshot.png)
 
@@ -26,19 +26,18 @@ Privacy and efficiency are part of the design. One shared timer updates only whe
 
 ## Compatibility and tested platforms
 
-Version 3 was tested on the following platforms on December 9, 2026.
+The December 9 v3 tests and the December 14, 2026 compatibility tests covered these platforms.
 
 | Platform | GNOME Shell | Coverage |
 | --- | --- | --- |
-| Fedora 43 | 49.9 | Core suite in a local container |
+| Debian 13 | 48.7 | Full suite in two VMs and a clean Wayland desktop installation, including lock/unlock and sign-out/sign-in |
+| Fedora 43 | 49.9, 49.10 | Core suite in containers |
 | Ubuntu 26.04.1 LTS | 50.1 | Full suite in two desktop VMs, including a fresh-install fixture |
-| Fedora 44 Workstation | 50.6 | Full suite in two desktop VMs, including a fresh-install fixture |
-| Fedora 45 Workstation | 51.1 | Full suite in a desktop VM |
+| Fedora 44 Workstation | 50.6 | Full v3 suite in two desktop VMs and a core regression test |
+| Fedora 45 Workstation | 51.1, 51.2 | Full suite in a desktop VM and on the maintainer's desktop |
 | openSUSE Tumbleweed | 51.1 | Full suite in a desktop VM |
 
-The full suite covers ZIP installation, activation, Preferences, all three appearance presets, right-aligned times, four independent groups with up to 40 clocks, saved settings, font fallback, image backgrounds, and repeated enable/disable. The GNOME 49 core run covered clock rendering and Preferences. Image handling and screenshot capture were exercised on GNOME 50 and 51.
-
-The two Debian 13 test VMs run GNOME Shell 48.7, which falls outside the supported range. See [development notes](docs/DEVELOPMENT.md) for earlier validation and physical desktop coverage.
+The full suite covers clock rendering, right-aligned times, four independent groups with up to 40 clocks, all three appearance presets, font fallback, image backgrounds, and repeated enable/disable. The core suite covers rendering and Preferences without image handling or screenshot capture. See the [development notes](docs/DEVELOPMENT.md) for validation details.
 
 ## Features
 
@@ -90,11 +89,11 @@ These resource controls and the measured observations recorded in the [developme
 
 Install Desktop World Clocks from the **[GNOME Extensions website](https://extensions.gnome.org/extension/10916/desktop-world-clocks/)**, then open its preferences in the GNOME Extensions app. If GNOME’s global extensions switch is off, turn it on before enabling Desktop World Clocks.
 
-Desktop World Clocks requires GNOME Shell 49–51. Normal GNOME installations provide the required runtime libraries and time-zone data.
+The published v3 package supports GNOME Shell 49–51. The source in this repository supports GNOME Shell 48–51. To use it on GNOME Shell 48, follow the source installation steps below.
 
 ### Manual installation from source
 
-Building from this repository additionally requires GJS, GTK 4.20 or later, libadwaita 1.8 or later, GLib, the system `tzdata` package with `/usr/share/zoneinfo/tzdata.zi`, the GNOME Extensions command-line tool, Python 3, and `glib-compile-schemas`. Node.js is used only for development linting.
+Building the ZIP requires Python 3 and `glib-compile-schemas`. Installing it requires the `gnome-extensions` command-line tool. The extension uses the GNOME system libraries and the `tzdata` database at `/usr/share/zoneinfo/tzdata.zi`. Debian 13 provides the oldest tested Preferences stack, GTK 4.18 and libadwaita 1.7. Node.js is used for development linting.
 
 From this repository:
 

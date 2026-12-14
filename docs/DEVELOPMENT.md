@@ -127,3 +127,11 @@ dbus-run-session -- sh -c 'export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADD
 ```
 
 This isolates the test compositor from the login session. It exercises the image pipeline but not an interactive file portal, real sleep/lock events, physical display changes, fractional scaling, or NTP accuracy. Those remain manual checks on 51.
+
+## GNOME 48 compatibility (2026-12-14)
+
+The GNOME 48 candidate adds `48` to the Shell versions in `metadata.json`. It keeps the same UUID, JavaScript, and settings schema as the v3 source.
+
+- **Debian 13, GNOME Shell 48.7:** The full suite passed on a fresh VM with GJS 1.82.3, GTK 4.18.6, and libadwaita 1.7.6, and on a disposable copy of an existing Debian 13 fixture. It covered all five layouts, the three appearance presets, font fallback, image import and validation, four clock groups, and repeated enable/disable. In the fresh VM's normal Wayland session, the ZIP installed and activated with version validation enabled. The extension recovered after lock/unlock and retained the layout, corner, and font size after sign-out and sign-in. Preferences opened to Clocks, and the Date & Time launcher entry resolved.
+- **Regression checks:** GNOME Shell 49.10 and 50.6 passed the core Shell and Preferences suites. GNOME Shell 51.2 passed the full isolated suite on Fedora 45.
+- **Packaging and security:** Strict schema compilation, ESLint, 25 model checks, 39 input validation checks, and the dependency and secret scans passed.
